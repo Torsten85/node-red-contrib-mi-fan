@@ -1,0 +1,53 @@
+{
+  "name": "node-red-contrib-mi-fan",
+  "version": "1.0.0",
+  "description": "Node-RED nodes for controlling Xiaomi Mi Smart Fans via local network",
+  "scripts": {
+    "node-red": "node-red -u ./dev/user -s ./dev/settings.js",
+    "dev": "pushd dev/user && npm rm node-red-contrib-mi-fan && npm i ../../ && popd && npm run node-red"
+  },
+  "keywords": [
+    "node-red",
+    "xiaomi",
+    "mi",
+    "fan",
+    "smart-home",
+    "miot"
+  ],
+  "author": "Torsten",
+  "license": "MIT",
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Torsten85/node-red-contrib-mi-fan.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Torsten85/node-red-contrib-mi-fan/issues"
+  },
+  "homepage": "https://github.com/Torsten85/node-red-contrib-mi-fan#readme",
+  "engines": {
+    "node": ">=18.0.0",
+    "node-red": ">=4.0.0"
+  },
+  "node-red": {
+    "nodes": {
+      "mi-fan": "./src/mi-fan.js",
+      "mi-fan-config": "./src/mi-fan-config.js",
+      "mi-fan-status": "./src/mi-fan-status.js"
+    }
+  },
+  "devDependencies": {
+    "node-red": "^5.0.0"
+  },
+  "dependencies": {
+    "xmihome": "^1.5.0",
+    "zod": "^3.24.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

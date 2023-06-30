@@ -1,0 +1,71 @@
+<script type="text/html" data-template-name="mi-fan">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Optional name">
+  </div>
+  <div class="form-row">
+    <label for="node-input-fan"><i class="fa fa-cog"></i> Fan</label>
+    <input type="text" id="node-input-fan">
+  </div>
+</script>
+
+<script type="text/html" data-help-name="mi-fan">
+  <p>Controls a Xiaomi Mi Smart Fan over the local network using the MIoT protocol.</p>
+
+  <h3>Input</h3>
+  <p>Send a <code>msg.payload</code> object with one or more of the following properties to control the fan:</p>
+  <dl class="message-properties">
+    <dt class="optional">power <span class="property-type">boolean</span></dt>
+    <dd>Turn the fan on or off.</dd>
+    <dt class="optional">mode <span class="property-type">string</span></dt>
+    <dd><code>"straight"</code> or <code>"natural"</code> wind mode.</dd>
+    <dt class="optional">fanLevel <span class="property-type">number</span></dt>
+    <dd>Fan level preset (1–4).</dd>
+    <dt class="optional">fanSpeed <span class="property-type">number</span></dt>
+    <dd>Fan speed percentage (1–100).</dd>
+    <dt class="optional">swingMode <span class="property-type">boolean</span></dt>
+    <dd>Enable or disable oscillation.</dd>
+    <dt class="optional">swingModeAngle <span class="property-type">number</span></dt>
+    <dd>Oscillation angle: 30, 60, 90, 120, or 140 degrees.</dd>
+    <dt class="optional">childLock <span class="property-type">boolean</span></dt>
+    <dd>Enable or disable the child lock.</dd>
+    <dt class="optional">buzzer <span class="property-type">boolean</span></dt>
+    <dd>Enable or disable the buzzer/beep.</dd>
+    <dt class="optional">light <span class="property-type">boolean</span></dt>
+    <dd>Enable or disable the LED indicator light.</dd>
+    <dt class="optional">setMove <span class="property-type">string</span></dt>
+    <dd>Nudge the fan head: <code>"left"</code> or <code>"right"</code>.</dd>
+  </dl>
+
+  <h3>Details</h3>
+  <p>Requires a <b>Mi Fan Config</b> node with the fan's IP address and token.
+     The fan must be on the same local network as your Node-RED instance.
+     Properties are validated before sending — invalid values will produce an error.</p>
+</script>
+
+<script type="text/javascript">
+  RED.nodes.registerType('mi-fan', {
+    category: 'Mi',
+    color: '#E2D4F0',
+    icon: 'font-awesome/fa-wind',
+    defaults: {
+      name: { value: '' },
+      fan: { value: '', type: 'mi-fan-config' }
+    },
+    align: 'left',
+    inputs: 1,
+    outputs: 1,
+    label() {
+      return this.name || 'Fan Out'
+    },
+    paletteLabel() {
+      return 'Fan Out'
+    },
+    inputLabels() {
+      return 'Fan control payload'
+    },
+    outputLabels() {
+      return 'Output'
+    },
+  })
+</script>

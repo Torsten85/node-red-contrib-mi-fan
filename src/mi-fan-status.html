@@ -1,0 +1,71 @@
+<script type="text/html" data-template-name="mi-fan-status">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Optional name">
+  </div>
+  <div class="form-row">
+    <label for="node-input-fan"><i class="fa fa-cog"></i> Fan</label>
+    <input type="text" id="node-input-fan">
+  </div>
+</script>
+
+<script type="text/html" data-help-name="mi-fan-status">
+  <p>Retrieves the current status of a Xiaomi Mi Smart Fan.</p>
+
+  <h3>Input</h3>
+  <p>Send any message to trigger a status query. The input payload is ignored.</p>
+
+  <h3>Output</h3>
+  <p><code>msg.payload</code> will contain an object with all current fan properties:</p>
+  <dl class="message-properties">
+    <dt>power <span class="property-type">boolean</span></dt>
+    <dd>Whether the fan is on or off.</dd>
+    <dt>fanLevel <span class="property-type">number</span></dt>
+    <dd>Current fan level preset (1–4).</dd>
+    <dt>mode <span class="property-type">number</span></dt>
+    <dd>Current mode (0 = straight, 1 = natural).</dd>
+    <dt>fanSpeed <span class="property-type">number</span></dt>
+    <dd>Current speed percentage (1–100).</dd>
+    <dt>swingMode <span class="property-type">boolean</span></dt>
+    <dd>Whether oscillation is enabled.</dd>
+    <dt>swingModeAngle <span class="property-type">number</span></dt>
+    <dd>Current oscillation angle.</dd>
+    <dt>childLock <span class="property-type">boolean</span></dt>
+    <dd>Whether child lock is active.</dd>
+    <dt>buzzer <span class="property-type">boolean</span></dt>
+    <dd>Whether the buzzer is enabled.</dd>
+    <dt>light <span class="property-type">boolean</span></dt>
+    <dd>Whether the LED indicator is on.</dd>
+  </dl>
+
+  <h3>Details</h3>
+  <p>Requires a <b>Mi Fan Config</b> node. Queries all known properties
+     from the fan in a single request and returns them as a flat object.</p>
+</script>
+
+<script type="text/javascript">
+  RED.nodes.registerType('mi-fan-status', {
+    category: 'Mi',
+    color: '#E2D4F0',
+    icon: 'font-awesome/fa-wind',
+    defaults: {
+      name: { value: '' },
+      fan: { value: '', type: 'mi-fan-config' }
+    },
+    align: 'left',
+    inputs: 1,
+    outputs: 1,
+    label() {
+      return this.name || 'Fan In'
+    },
+    paletteLabel() {
+      return 'Fan In'
+    },
+    inputLabels() {
+      return 'Trigger'
+    },
+    outputLabels() {
+      return 'Fan status object'
+    },
+  })
+</script>

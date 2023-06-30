@@ -1,0 +1,533 @@
+<script type="text/html" data-template-name="mi-fan-config">
+  <style>
+    .mifan-scan-results {
+      margin-top: 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fafafa;
+      overflow: hidden;
+    }
+    .mifan-scan-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #f0f0f0;
+      border-bottom: 1px solid #ccc;
+      cursor: pointer;
+      user-select: none;
+    }
+    .mifan-scan-header:hover { background: #e8e8e8; }
+    .mifan-scan-header .fa { transition: transform 0.2s; }
+    .mifan-scan-header.collapsed .fa-chevron-down { transform: rotate(-90deg); }
+    .mifan-scan-body { padding: 0; }
+    .mifan-scan-body.hidden { display: none; }
+
+    .mifan-device-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .mifan-device-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eee;
+    }
+    .mifan-device-item:last-child { border-bottom: none; }
+    .mifan-device-item:hover { background: #f5f5f5; }
+    .mifan-device-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .mifan-device-primary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .mifan-device-secondary {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mifan-model-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .mifan-model-fan { background: #d4edda; color: #155724; }
+    .mifan-model-other { background: #e2e3e5; color: #383d41; }
+    .mifan-device-actions {
+      flex-shrink: 0;
+      display: flex;
+      gap: 4px;
+    }
+
+    .mifan-auth-panel {
+      padding: 10px 12px;
+      background: #fff8e1;
+      border-top: 1px solid #ffe082;
+    }
+    .mifan-auth-panel label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 2px;
+      margin-top: 6px;
+    }
+    .mifan-auth-panel label:first-child { margin-top: 0; }
+    .mifan-auth-panel input,
+    .mifan-auth-panel select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .mifan-auth-note {
+      font-size: 11px;
+      color: #666;
+      margin: 6px 0 8px;
+      font-style: italic;
+    }
+    .mifan-auth-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mifan-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #ccc;
+      border-top-color: #333;
+      border-radius: 50%;
+      animation: mifan-spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes mifan-spin { to { transform: rotate(360deg); } }
+    .mifan-error {
+      color: #a94442;
+      background: #f2dede;
+      border: 1px solid #ebccd1;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .mifan-scan-empty {
+      padding: 12px;
+      text-align: center;
+      color: #888;
+      font-style: italic;
+    }
+    .mifan-2fa-panel {
+      padding: 10px 12px;
+      background: #e8f4fd;
+      border-top: 1px solid #bee5eb;
+    }
+    .mifan-2fa-panel label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .mifan-2fa-panel input {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .mifan-2fa-note {
+      font-size: 11px;
+      color: #666;
+      margin: 6px 0 8px;
+      font-style: italic;
+    }
+  </style>
+
+  <div class="form-row">
+    <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-config-input-name" placeholder="e.g. Bedroom Fan">
+  </div>
+
+  <div class="form-row">
+    <label for="node-config-input-ip"><i class="fa fa-globe"></i> IP Address</label>
+    <div style="display: inline-flex; width: 70%; gap: 6px;">
+      <input type="text" id="node-config-input-ip" placeholder="192.168.1.x" style="flex: 1;">
+      <button type="button" id="mifan-scan-btn" class="red-ui-button" style="white-space: nowrap;">
+        <i class="fa fa-search"></i> Scan Network
+      </button>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label for="node-config-input-token"><i class="fa fa-key"></i> Token</label>
+    <input type="text" id="node-config-input-token" placeholder="Device token (hex)">
+  </div>
+
+  <input type="hidden" id="node-config-input-model">
+
+  <div id="mifan-scan-status"></div>
+  <div id="mifan-scan-results-container"></div>
+
+  <script>
+    (function() {
+      var FAN_MODEL_PREFIXES = ['dmaker.fan', 'zhimi.fan', 'leshow.fan', 'air.fan'];
+      var scanBtn = $('#mifan-scan-btn');
+      var statusDiv = $('#mifan-scan-status');
+      var resultsContainer = $('#mifan-scan-results-container');
+
+      function isFanModel(model) {
+        if (!model) return false;
+        return FAN_MODEL_PREFIXES.some(function(prefix) {
+          return model.startsWith(prefix);
+        });
+      }
+
+      function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+      }
+
+      function hasValidToken(token) {
+        return token && !/^[f0]+$/i.test(token);
+      }
+
+      // ── Scan button ────────────────────────────────────────────────────
+
+      scanBtn.on('click', function() {
+        scanBtn.prop('disabled', true);
+        statusDiv.html('<span class="mifan-spinner"></span> Scanning network for Xiaomi devices…');
+        resultsContainer.empty();
+
+        $.ajax({
+          url: 'mi-fan-config/scan',
+          dataType: 'json'
+        }).done(function(devices) {
+          statusDiv.empty();
+          if (!devices || !Array.isArray(devices) || devices.length === 0) {
+            resultsContainer.html('<div class="mifan-scan-empty">No devices found. Make sure your Xiaomi device is powered on and connected to the same network.</div>');
+            return;
+          }
+          renderDevices(devices);
+        }).fail(function(xhr) {
+          statusDiv.empty();
+          var msg = 'Scan failed.';
+          try { msg = JSON.parse(xhr.responseText).error || msg; } catch(e) {}
+          resultsContainer.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> ' + msg + '</div>');
+        }).always(function() {
+          scanBtn.prop('disabled', false);
+        });
+      });
+
+      // ── Render device list ─────────────────────────────────────────────
+
+      function renderDevices(devices) {
+        // Sort: fans first, then by IP
+        devices.sort(function(a, b) {
+          var aFan = isFanModel(a.model) ? 0 : 1;
+          var bFan = isFanModel(b.model) ? 0 : 1;
+          if (aFan !== bFan) return aFan - bFan;
+          return (a.ip || '').localeCompare(b.ip || '');
+        });
+
+        var html = '<div class="mifan-scan-results">';
+        html += '<div class="mifan-scan-header" id="mifan-scan-toggle">';
+        html += '<span><i class="fa fa-list"></i> Found ' + devices.length + ' device(s)</span>';
+        html += '<i class="fa fa-chevron-down"></i>';
+        html += '</div>';
+        html += '<div class="mifan-scan-body" id="mifan-scan-body">';
+        html += '<ul class="mifan-device-list">';
+
+        devices.forEach(function(dev, idx) {
+          var model = dev.model || 'unknown';
+          var fan = isFanModel(model);
+          var badgeClass = fan ? 'mifan-model-fan' : 'mifan-model-other';
+          var badgeLabel = fan ? 'Fan' : 'Device';
+          var validToken = hasValidToken(dev.token);
+
+          html += '<li>';
+          html += '<div class="mifan-device-item">';
+
+          // Left: device info
+          html += '<div class="mifan-device-info">';
+          html += '<div class="mifan-device-primary">';
+          html += '<span>' + escapeHtml(dev.ip || '—') + '</span>';
+          html += '<span class="mifan-model-badge ' + badgeClass + '">' + escapeHtml(badgeLabel) + '</span>';
+          html += '</div>';
+          html += '<div class="mifan-device-secondary">' + escapeHtml(model) + ' · ID: ' + escapeHtml(String(dev.id || '—')) + '</div>';
+          html += '</div>';
+
+          // Right: action buttons
+          html += '<div class="mifan-device-actions">';
+          if (validToken) {
+            html += '<button type="button" class="red-ui-button red-ui-button-small mifan-use-btn" data-ip="' + escapeHtml(dev.ip || '') + '" data-token="' + escapeHtml(dev.token || '') + '" data-model="' + escapeHtml(model) + '">Use</button>';
+          } else {
+            html += '<button type="button" class="red-ui-button red-ui-button-small mifan-select-btn" data-ip="' + escapeHtml(dev.ip || '') + '" data-model="' + escapeHtml(model) + '">Select</button>';
+            html += '<button type="button" class="red-ui-button red-ui-button-small mifan-token-btn" data-idx="' + idx + '" data-ip="' + escapeHtml(dev.ip || '') + '" data-id="' + escapeHtml(String(dev.id || '')) + '" data-model="' + escapeHtml(model) + '">Get Token</button>';
+          }
+          html += '</div>';
+
+          html += '</div>'; // .mifan-device-item
+
+          // Auth form row (hidden by default)
+          html += '<div class="mifan-auth-row" id="mifan-auth-row-' + idx + '" style="display:none;"></div>';
+          html += '</li>';
+        });
+
+        html += '</ul></div></div>';
+        resultsContainer.html(html);
+
+        // ── Toggle collapse ────────────────────────────────────────────
+        $('#mifan-scan-toggle').on('click', function() {
+          $(this).toggleClass('collapsed');
+          $('#mifan-scan-body').toggleClass('hidden');
+        });
+
+        // ── "Use" buttons (valid token available) ──────────────────────
+        resultsContainer.on('click', '.mifan-use-btn', function() {
+          $('#node-config-input-ip').val($(this).data('ip'));
+          $('#node-config-input-token').val($(this).data('token'));
+          $('#node-config-input-model').val($(this).data('model'));
+        });
+
+        // ── "Select" buttons (just populate IP) ────────────────────────
+        resultsContainer.on('click', '.mifan-select-btn', function() {
+          $('#node-config-input-ip').val($(this).data('ip'));
+          $('#node-config-input-model').val($(this).data('model'));
+        });
+
+        // ── "Get Token" buttons ────────────────────────────────────────
+        resultsContainer.on('click', '.mifan-token-btn', function() {
+          var idx = $(this).data('idx');
+          var ip = $(this).data('ip');
+          var deviceId = String($(this).data('id') || '');
+          var deviceModel = $(this).data('model') || '';
+          var row = $('#mifan-auth-row-' + idx);
+
+          // Hide any other open auth forms
+          $('.mifan-auth-row').hide().empty();
+
+          var formHtml = '<div class="mifan-auth-panel">';
+          formHtml += '<label>Xiaomi Account (email / phone)</label>';
+          formHtml += '<input type="text" class="mifan-auth-username" placeholder="you@example.com">';
+          formHtml += '<label>Password</label>';
+          formHtml += '<input type="password" class="mifan-auth-password" placeholder="Password">';
+          formHtml += '<label>Region</label>';
+          formHtml += '<select class="mifan-auth-country">';
+          formHtml += '<option value="de">Europe (de)</option>';
+          formHtml += '<option value="us">United States (us)</option>';
+          formHtml += '<option value="cn">China (cn)</option>';
+          formHtml += '<option value="sg">Singapore (sg)</option>';
+          formHtml += '<option value="in">India (in)</option>';
+          formHtml += '<option value="ru">Russia (ru)</option>';
+          formHtml += '<option value="tw">Taiwan (tw)</option>';
+          formHtml += '</select>';
+          formHtml += '<div class="mifan-auth-note">Your credentials are used once to fetch device tokens and are NOT stored.</div>';
+          formHtml += '<div class="mifan-auth-actions">';
+          formHtml += '<button type="button" class="red-ui-button red-ui-button-small mifan-auth-submit" data-ip="' + escapeHtml(ip) + '" data-device-id="' + escapeHtml(deviceId) + '">Fetch Token</button>';
+          formHtml += '<button type="button" class="red-ui-button red-ui-button-small mifan-auth-cancel">Cancel</button>';
+          formHtml += '</div>';
+          formHtml += '<div class="mifan-auth-status"></div>';
+          formHtml += '</div>';
+
+          row.html(formHtml);
+          row.show();
+        });
+
+        // ── Cancel auth ──────────────────────────────────────────────
+        resultsContainer.on('click', '.mifan-auth-cancel', function() {
+          $(this).closest('.mifan-auth-row').hide().empty();
+        });
+
+        // ── Submit auth ──────────────────────────────────────────────
+        resultsContainer.on('click', '.mifan-auth-submit', function() {
+          var btn = $(this);
+          var panel = btn.closest('.mifan-auth-panel');
+          var authRow = btn.closest('.mifan-auth-row');
+          var statusEl = panel.find('.mifan-auth-status');
+          var ip = btn.data('ip');
+          var deviceId = String(btn.data('device-id') || '');
+          var username = panel.find('.mifan-auth-username').val().trim();
+          var password = panel.find('.mifan-auth-password').val();
+          var country = panel.find('.mifan-auth-country').val();
+
+          if (!username || !password) {
+            statusEl.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> Please enter both username and password.</div>');
+            return;
+          }
+
+          btn.prop('disabled', true);
+          statusEl.html('<span class="mifan-spinner"></span> Logging in to Xiaomi Cloud…');
+
+          $.ajax({
+            url: 'mi-fan-config/cloud-token',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ username: username, password: password, country: country })
+          }).done(function(data) {
+            if (data.needs2fa) {
+              // Show 2FA input form
+              show2faForm(authRow, statusEl, data.sessionId, ip, deviceId);
+            } else {
+              // No 2FA — got devices directly
+              handleCloudDevices(data, ip, deviceId, statusEl, authRow);
+            }
+          }).fail(function(xhr) {
+            var msg = 'Cloud login failed.';
+            try { msg = JSON.parse(xhr.responseText).error || msg; } catch(e) {}
+            statusEl.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> ' + msg + '</div>');
+          }).always(function() {
+            btn.prop('disabled', false);
+          });
+        });
+      }
+
+      // ── 2FA form ───────────────────────────────────────────────────────
+
+      function show2faForm(authRow, statusEl, sessionId, ip, deviceId) {
+        var formHtml = '<div class="mifan-2fa-panel">';
+        formHtml += '<label>Verification Code</label>';
+        formHtml += '<input type="text" class="mifan-2fa-code" placeholder="Enter the code sent to your phone/email" autocomplete="one-time-code">';
+        formHtml += '<div class="mifan-2fa-note">A verification code has been sent to your registered phone or email.</div>';
+        formHtml += '<div class="mifan-auth-actions">';
+        formHtml += '<button type="button" class="red-ui-button red-ui-button-small mifan-2fa-submit" data-session="' + escapeHtml(sessionId) + '" data-ip="' + escapeHtml(ip) + '" data-device-id="' + escapeHtml(deviceId) + '">Verify</button>';
+        formHtml += '<button type="button" class="red-ui-button red-ui-button-small mifan-auth-cancel">Cancel</button>';
+        formHtml += '</div>';
+        formHtml += '<div class="mifan-auth-status"></div>';
+        formHtml += '</div>';
+
+        authRow.html(formHtml);
+
+        // ── Submit 2FA code ──────────────────────────────────────────
+        authRow.on('click', '.mifan-2fa-submit', function() {
+          var btn2 = $(this);
+          var panel2 = btn2.closest('.mifan-2fa-panel');
+          var statusEl2 = panel2.find('.mifan-auth-status');
+          var code = panel2.find('.mifan-2fa-code').val().trim();
+          var sid = btn2.data('session');
+          var ip2 = btn2.data('ip');
+          var did2 = String(btn2.data('device-id') || '');
+
+          if (!code) {
+            statusEl2.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> Please enter the verification code.</div>');
+            return;
+          }
+
+          btn2.prop('disabled', true);
+          statusEl2.html('<span class="mifan-spinner"></span> Verifying and fetching devices…');
+
+          $.ajax({
+            url: 'mi-fan-config/cloud-verify',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ sessionId: sid, code: code })
+          }).done(function(data) {
+            handleCloudDevices(data, ip2, did2, statusEl2, authRow);
+          }).fail(function(xhr) {
+            var msg = 'Verification failed.';
+            try { msg = JSON.parse(xhr.responseText).error || msg; } catch(e) {}
+            statusEl2.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> ' + msg + '</div>');
+          }).always(function() {
+            btn2.prop('disabled', false);
+          });
+        });
+      }
+
+      // ── Handle cloud device results ────────────────────────────────────
+
+      function handleCloudDevices(cloudDevices, ip, deviceId, statusEl, authRow) {
+        if (!cloudDevices || !Array.isArray(cloudDevices) || cloudDevices.length === 0) {
+          statusEl.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> No devices found in your Xiaomi Cloud account. Check the region setting.</div>');
+          return;
+        }
+
+        // Find matching device by IP or ID
+        var match = null;
+        for (var i = 0; i < cloudDevices.length; i++) {
+          var cd = cloudDevices[i];
+          if ((ip && cd.ip === ip) || (deviceId && String(cd.id) === deviceId)) {
+            match = cd;
+            break;
+          }
+        }
+
+        if (match && match.token) {
+          $('#node-config-input-ip').val(match.ip || ip);
+          $('#node-config-input-token').val(match.token);
+          if (match.model) $('#node-config-input-model').val(match.model);
+          statusEl.html('<div style="color:#155724;padding:4px 0;"><i class="fa fa-check"></i> Token retrieved successfully!</div>');
+          setTimeout(function() {
+            authRow.hide().empty();
+          }, 1500);
+        } else {
+          statusEl.html('<div class="mifan-error"><i class="fa fa-exclamation-triangle"></i> Device not found in your Xiaomi Cloud account. Check the region setting.</div>');
+        }
+      }
+    })();
+  </script>
+</script>
+
+<script type="text/html" data-help-name="mi-fan-config">
+  <p>Configuration for a Xiaomi Mi Smart Fan device connection.</p>
+
+  <h3>Setup</h3>
+  <p>Use the <strong>Scan Network</strong> button to discover Xiaomi devices on your local network.
+     If the scan finds your fan with a valid token, click <strong>Use</strong> to populate both
+     the IP and token fields automatically.</p>
+  <p>If the token is blanked out (common for newer firmware), click <strong>Get Token</strong>
+     to perform a one-time Xiaomi Cloud login and retrieve the real token. Choose the
+     correct <strong>region</strong> that matches your Mi Home app account.</p>
+  <p>If your Xiaomi account has two-factor authentication enabled, you will be prompted
+     to enter the verification code sent to your phone or email.</p>
+  <p>Your Xiaomi account credentials are used only during the token fetch and are
+     <strong>never stored</strong>. Only the resulting token is saved (encrypted by Node-RED).</p>
+
+  <h3>Manual Setup</h3>
+  <p>If you already have a token (e.g. from <code>npx xmihome</code> or another tool),
+     enter the device IP and token directly.</p>
+
+  <h3>Settings</h3>
+  <dl class="message-properties">
+    <dt>Name <span class="property-type">string</span></dt>
+    <dd>A friendly label for this fan (e.g. "Bedroom Fan").</dd>
+    <dt>IP Address <span class="property-type">string</span></dt>
+    <dd>The local IP address of the fan (e.g. <code>192.168.1.42</code>).
+        The fan must have a static IP or DHCP reservation.</dd>
+    <dt>Token <span class="property-type">string</span></dt>
+    <dd>The device token for local MIoT authentication (32-character hex string).</dd>
+  </dl>
+
+  <h3>Details</h3>
+  <p>This config node manages the connection to the fan over the local network
+     using the MIoT protocol. The token is stored encrypted in Node-RED's
+     credential store and is never exported in flows.</p>
+  <p>The connection is shared between all <b>Mi Fan</b> and <b>Mi Fan Status</b>
+     nodes that reference this config. The device is automatically disconnected
+     when flows are stopped or redeployed.</p>
+</script>
+
+<script type="text/javascript">
+  RED.nodes.registerType('mi-fan-config', {
+    category: 'config',
+    defaults: {
+      name: { value: '' },
+      ip: { value: '', required: true, validate: RED.validators.regex(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/) },
+      model: { value: '' },
+    },
+    credentials: {
+      token: { type: 'password' },
+    },
+    label() {
+      return this.name || this.ip || 'Mi Fan';
+    }
+  });
+</script>
